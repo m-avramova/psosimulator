@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSO Визуализация - Particle Swarm Optimization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #2c3e50;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 0;
+        }
+
+        .controls {
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 2px solid #e9ecef;
+            overflow-y: auto;
+            max-height: 800px;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .control-group h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .control-item {
+            margin-bottom: 15px;
+        }
+
+        .control-item label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #34495e;
+            font-size: 0.95em;
+        }
+
+        .control-item input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: #d3d3d3;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .control-item input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .control-item input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .value-display {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-size: 0.9em;
+            float: right;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-start {
+            background: #2ecc71;
+            color: white;
+        }
+
+        .btn-start:hover {
+            background: #27ae60;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.3);
+        }
+
+        .btn-pause {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-pause:hover {
+            background: #e67e22;
+        }
+
+        .btn-reset {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #c0392b;
+        }
+
+        .btn-clear {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-clear:hover {
+            background: #7f8c8d;
+        }
+
+        .visualization-area {
+            padding: 30px;
+            background: white;
+        }
+
+        #canvas {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            background: #fafafa;
+            cursor: crosshair;
+            display: block;
+            margin: 0 auto 20px auto;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-box .label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-bottom: 5px;
+        }
+
+        .stat-box .value {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #2c3e50;
+        }
+
+        .info-box {
+            background: #d1ecf1;
+            border-left: 5px solid #17a2b8;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 5px;
+        }
+
+        .info-box h4 {
+            color: #17a2b8;
+            margin-bottom: 8px;
+        }
+
+        footer {
+            background: #2c3e50;
+            color: white;
+            text-align: center;
+            padding: 20px;
+            font-size: 0.9em;
+        }
+
+        footer a {
+            color: #3498db;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls {
+                border-right: none;
+                border-bottom: 2px solid #e9ecef;
+                max-height: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🐦 PSO Визуализация</h1>
+            <p>Интерактивна визуализация на Particle Swarm Optimization алгоритъм</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Controls Panel -->
+            <div class="controls">
+                <div class="control-group">
+                    <h3>⚙️ Параметри на алгоритъма</h3>
+                    
+                    <div class="control-item">
+                        <label>
+                            Брой частици: <span class="value-display" id="particlesValue">30</span>
+                        </label>
+                        <input type="range" id="particles" min="5" max="100" value="30" step="5">
+                    </div>
+
+                    <div class="control-item">
+                        <label>
+                            Инерция (w): <span class="value-display" id="wValue">0.70</span>
+                        </label>
+                        <input type="range" id="w" min="0.1" max="1.0" value="0.7" step="0.05">
+                    </div>
+
+                    <div class="control-item">
+                        <label>
+                            Когнитивен (c₁): <span class="value-display" id="c1Value">2.0</span>
+                        </label>
+                        <input type="range" id="c1" min="0.5" max="4.0" value="2.0" step="0.1">
+                    </div>
+
+                    <div class="control-item">
+                        <label>
+                            Социален (c₂): <span class="value-display" id="c2Value">2.0</span>
+                        </label>
+                        <input type="range" id="c2" min="0.5" max="4.0" value="2.0" step="0.1">
+                    </div>
+
+                    <div class="control-item">
+                        <label>
+                            Скорост на анимация: <span class="value-display" id="speedValue">50</span>
+                        </label>
+                        <input type="range" id="speed" min="1" max="100" value="50" step="5">
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>🎮 Контроли</h3>
+                    <button class="btn-start" id="startBtn">▶️ Старт</button>
+                    <button class="btn-pause" id="pauseBtn">⏸️ Пауза</button>
+                    <button class="btn-reset" id="resetBtn">🔄 Нулиране</button>
+                    <button class="btn-clear" id="clearBtn">🗑️ Изчисти цели</button>
+                </div>
+
+                <div class="control-group">
+                    <h3>🎯 Цели за оптимизация</h3>
+                    <button class="btn-start" id="addGoalBtn">➕ Добави цел (клик на канваса)</button>
+                    <div style="margin-top: 10px; font-size: 0.9em; color: #7f8c8d;">
+                        Кликни на канваса за да добавиш целева точка
+                    </div>
+                </div>
+
+                <div class="info-box">
+                    <h4>ℹ️ Как работи:</h4>
+                    <p style="font-size: 0.9em; line-height: 1.5;">
+                        Частиците (сини точки) търсят най-близката цел (зелени точки). 
+                        Всяка частица помни най-доброто си намерено място (pbest) и знае 
+                        за най-доброто място на цялото ято (gbest).
+                    </p>
+                </div>
+            </div>
+
+            <!-- Visualization Area -->
+            <div class="visualization-area">
+                <canvas id="canvas" width="800" height="600"></canvas>
+
+                <div class="stats">
+                    <div class="stat-box">
+                        <div class="label">Итерация</div>
+                        <div class="value" id="iterationStat">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Най-добър fitness</div>
+                        <div class="value" id="bestFitnessStat">-</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Среден fitness</div>
+                        <div class="value" id="avgFitnessStat">-</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="label">Активни частици</div>
+                        <div class="value" id="particlesStat">0</div>
+                    </div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #3498db;"></div>
+                        <span>Частица</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #2ecc71;"></div>
+                        <span>pbest (лично най-добро)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #e74c3c;"></div>
+                        <span>gbest (глобално най-добро)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #f39c12;"></div>
+                        <span>Цел</span>
+                    </div>
+                    <div class="legend-item">
+                        <div style="width: 20px; height: 3px; background: #e74c3c;"></div>
+                        <span>Вектор на скоростта</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <footer>
+            <p>PSO Визуализация © 2026 | Вдъхновено от <a href="http://poolik.github.io/visual-aco/" target="_blank">visual-aco</a></p>
+            <p style="margin-top: 5px; font-size: 0.85em; opacity: 0.8;">Particle Swarm Optimization - Kennedy & Eberhart (1995)</p>
+        </footer>
+    </div>
+
+    <script>
+        // Canvas setup
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // PSO State
+        let particles = [];
+        let goals = [];
+        let gbest = null;
+        let iteration = 0;
+        let isRunning = false;
+        let animationId = null;
+
+        // Parameters
+        let params = {
+            numParticles: 30,
+            w: 0.7,
+            c1: 2.0,
+            c2: 2.0,
+            speed: 50
+        };
+
+        // Particle class
+        class Particle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 4;
+                this.vy = (Math.random() - 0.5) * 4;
+                this.pbest = {x: x, y: y};
+                this.pbestFitness = Infinity;
+                this.fitness = Infinity;
+            }
+
+            update() {
+                if (goals.length === 0) return;
+
+                // Calculate fitness (distance to nearest goal)
+                this.fitness = this.calculateFitness();
+
+                // Update pbest
+                if (this.fitness < this.pbestFitness) {
+                    this.pbest = {x: this.x, y: this.y};
+                    this.pbestFitness = this.fitness;
+                }
+
+                // Update velocity using PSO formula
+                const r1 = Math.random();
+                const r2 = Math.random();
+
+                if (gbest) {
+                    // Inertia
+                    this.vx *= params.w;
+                    this.vy *= params.w;
+
+                    // Cognitive component
+                    this.vx += params.c1 * r1 * (this.pbest.x - this.x);
+                    this.vy += params.c1 * r1 * (this.pbest.y - this.y);
+
+                    // Social component
+                    this.vx += params.c2 * r2 * (gbest.x - this.x);
+                    this.vy += params.c2 * r2 * (gbest.y - this.y);
+
+                    // Limit velocity
+                    const maxV = 5;
+                    this.vx = Math.max(-maxV, Math.min(maxV, this.vx));
+                    this.vy = Math.max(-maxV, Math.min(maxV, this.vy));
+                }
+
+                // Update position
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Boundary check
+                if (this.x < 0) {this.x = 0; this.vx *= -0.5;}
+                if (this.x > canvas.width) {this.x = canvas.width; this.vx *= -0.5;}
+                if (this.y < 0) {this.y = 0; this.vy *= -0.5;}
+                if (this.y > canvas.height) {this.y = canvas.height; this.vy *= -0.5;}
+            }
+
+            calculateFitness() {
+                let minDist = Infinity;
+                for (let goal of goals) {
+                    const dist = Math.sqrt((this.x - goal.x)**2 + (this.y - goal.y)**2);
+                    minDist = Math.min(minDist, dist);
+                }
+                return minDist;
+            }
+
+            draw() {
+                // Draw velocity vector
+                ctx.strokeStyle = 'rgba(231, 76, 60, 0.4)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + this.vx * 3, this.y + this.vy * 3);
+                ctx.stroke();
+
+                // Draw pbest (small green circle)
+                ctx.fillStyle = 'rgba(46, 204, 113, 0.5)';
+                ctx.beginPath();
+                ctx.arc(this.pbest.x, this.pbest.y, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Draw particle (blue circle)
+                ctx.fillStyle = '#3498db';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+
+        // Initialize particles
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < params.numParticles; i++) {
+                const x = Math.random() * canvas.width;
+                const y = Math.random() * canvas.height;
+                particles.push(new Particle(x, y));
+            }
+            updateGbest();
+        }
+
+        // Update global best
+        function updateGbest() {
+            if (goals.length === 0) return;
+
+            let bestParticle = null;
+            let bestFitness = Infinity;
+
+            for (let particle of particles) {
+                if (particle.pbestFitness < bestFitness) {
+                    bestFitness = particle.pbestFitness;
+                    bestParticle = particle;
+                }
+            }
+
+            if (bestParticle) {
+                gbest = {x: bestParticle.pbest.x, y: bestParticle.pbest.y};
+            }
+        }
+
+        // Draw everything
+        function draw() {
+            // Clear canvas
+            ctx.fillStyle = '#fafafa';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw goals
+            for (let goal of goals) {
+                // Glow effect
+                const gradient = ctx.createRadialGradient(goal.x, goal.y, 0, goal.x, goal.y, 30);
+                gradient.addColorStop(0, 'rgba(243, 156, 18, 0.3)');
+                gradient.addColorStop(1, 'rgba(243, 156, 18, 0)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(goal.x, goal.y, 30, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Goal circle
+                ctx.fillStyle = '#f39c12';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(goal.x, goal.y, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+
+            // Draw gbest (red star)
+            if (gbest) {
+                ctx.fillStyle = '#e74c3c';
+                ctx.strokeStyle = '#2c3e50';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(gbest.x, gbest.y, 12, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Star
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('★', gbest.x, gbest.y);
+            }
+
+            // Draw particles
+            for (let particle of particles) {
+                particle.draw();
+            }
+
+            // Update stats
+            updateStats();
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('iterationStat').textContent = iteration;
+            document.getElementById('particlesStat').textContent = particles.length;
+
+            if (particles.length > 0 && goals.length > 0) {
+                const fitnesses = particles.map(p => p.pbestFitness);
+                const bestFitness = Math.min(...fitnesses);
+                const avgFitness = fitnesses.reduce((a, b) => a + b, 0) / fitnesses.length;
+
+                document.getElementById('bestFitnessStat').textContent = bestFitness.toFixed(1);
+                document.getElementById('avgFitnessStat').textContent = avgFitness.toFixed(1);
+            } else {
+                document.getElementById('bestFitnessStat').textContent = '-';
+                document.getElementById('avgFitnessStat').textContent = '-';
+            }
+        }
+
+        // Main loop
+        function loop() {
+            if (!isRunning) return;
+
+            // Update particles
+            for (let particle of particles) {
+                particle.update();
+            }
+            updateGbest();
+
+            // Draw
+            draw();
+
+            // Increment iteration
+            iteration++;
+
+            // Continue loop
+            const delay = 101 - params.speed;
+            setTimeout(() => {
+                animationId = requestAnimationFrame(loop);
+            }, delay);
+        }
+
+        // Event listeners for controls
+        document.getElementById('particles').addEventListener('input', (e) => {
+            params.numParticles = parseInt(e.target.value);
+            document.getElementById('particlesValue').textContent = params.numParticles;
+        });
+
+        document.getElementById('w').addEventListener('input', (e) => {
+            params.w = parseFloat(e.target.value);
+            document.getElementById('wValue').textContent = params.w.toFixed(2);
+        });
+
+        document.getElementById('c1').addEventListener('input', (e) => {
+            params.c1 = parseFloat(e.target.value);
+            document.getElementById('c1Value').textContent = params.c1.toFixed(1);
+        });
+
+        document.getElementById('c2').addEventListener('input', (e) => {
+            params.c2 = parseFloat(e.target.value);
+            document.getElementById('c2Value').textContent = params.c2.toFixed(1);
+        });
+
+        document.getElementById('speed').addEventListener('input', (e) => {
+            params.speed = parseInt(e.target.value);
+            document.getElementById('speedValue').textContent = params.speed;
+        });
+
+        document.getElementById('startBtn').addEventListener('click', () => {
+            if (particles.length === 0) {
+                initParticles();
+            }
+            isRunning = true;
+            loop();
+        });
+
+        document.getElementById('pauseBtn').addEventListener('click', () => {
+            isRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            isRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            iteration = 0;
+            gbest = null;
+            initParticles();
+            draw();
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', () => {
+            goals = [];
+            gbest = null;
+            draw();
+        });
+
+        // Canvas click to add goals
+        canvas.addEventListener('click', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            goals.push({x, y});
+            draw();
+        });
+
+        // Initialize
+        initParticles();
+        draw();
+    </script>
+</body>
+</html>
